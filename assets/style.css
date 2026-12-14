@@ -3,6 +3,8 @@
   --muted: #5f6b7a;
   --border: #d8dce3;
   --background: #f6f7f9;
+  --accent: #1f5fbf;
+  --danger: #a3261b;
 }
 
 * {
@@ -38,7 +40,86 @@ h1 {
   font-size: 24px;
 }
 
+h2 {
+  font-size: 17px;
+}
+
 .muted {
   color: var(--muted);
   font-size: 14px;
+}
+
+main,
+.steps {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 1000px) {
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+section {
+  min-width: 0;
+  overflow-x: auto;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+}
+
+button,
+input,
+select {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: white;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.dropzone {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 16px;
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.dropzone:hover,
+.dropzone:focus-within,
+.dropzone.dragging {
+  border-color: var(--accent);
+}
+
+.dropzone strong {
+  color: var(--accent);
+}
+
+/* Invisible, but still reachable with the keyboard. */
+.dropzone input {
+  position: absolute;
+  width: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.status {
+  margin-top: 8px;
+  font-size: 14px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.error,
+.danger {
+  color: var(--danger);
 }

@@ -16,10 +16,26 @@
           Nenhum arquivo sai do seu navegador.
         </p>
       </div>
+      <button type="button" id="clear" class="danger">Apagar dados do MyMuniDocs</button>
     </header>
 
     <main>
-      <p>Em construção.</p>
+      <div class="steps">
+        <section>
+          <h2>1. Dados dos municípios</h2>
+          <p class="muted">
+            JSON exportado do MyMuniBase com <code>dumpdata municipalities</code>. Fica salvo neste
+            navegador.
+          </p>
+          <label class="dropzone">
+            <strong>Escolher arquivo .json</strong>
+            <span>ou arrastar para cá</span>
+            <input type="file" id="data-file" accept=".json">
+          </label>
+          <p class="status" id="data-status" role="status"></p>
+        </section>
+      </div>
     </main>
+    <script type="module" src="assets/app.js"></script>
   </body>
 </html>
