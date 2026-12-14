@@ -8,9 +8,11 @@
     "lint": "biome lint --error-on-warnings",
     "format": "biome format --write",
     "format:check": "biome format",
-    "serve": "node scripts/serve.js"
+    "serve": "node scripts/serve.js",
+    "test": "playwright test"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11"
+    "@biomejs/biome": "^2.6.11",
+    "@playwright/test": "^1.66.0"
   }
 }
