@@ -1,0 +1,23 @@
+# Client data and generated documents must never be committed
+*.json
+*.zip
+*.docx
+!package.json
+!package-lock.json
+!biome.json
+
+# Dependencies (managed by npm)
+node_modules/
+
+# Test reports
+playwright-report/
+test-results/
+
+# IDEs and editors
+.vscode/
+.idea/
+*.swp
+
+# Operating systems
+.DS_Store
+Thumbs.db
