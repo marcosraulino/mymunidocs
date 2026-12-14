@@ -1,15 +1,27 @@
 /**
  * The page: keeps the state, draws it and calls the module that knows how to do each thing.
+ * Every action changes `state` and calls render().
  */
 
 import * as db from "./db.js";
-import { readData } from "./placeholders.js";
+import { openDocx } from "./docx.js";
+import { matchLetterheads, readData } from "./placeholders.js";
+import { readZip } from "./zip.js";
 
 const $ = (id) => document.getElementById(id);
 
 const state = {
   data: null, // what readData() returned
+  letterheads: [], // [{ name, data }]
+  choices: {}, // IBGE code -> letterhead chosen by hand ("" means none)
 };
+
+/** Creates an element. Text always enters as text, never as HTML. */
+function create(tag, properties = {}, ...children) {
+  const element = Object.assign(document.createElement(tag), properties);
+  element.append(...children);
+  return element;
+}
 
 function showStatus(id, text, isError = false) {
   $(id).textContent = text;
@@ -58,14 +70,132 @@ async function loadData([file]) {
   }
 }
 
+// 2. Letterheads
+
+const isDocx = (name) => /\.docx$/i.test(name);
+/** Files that Word ("~$name.docx") and macOS ("._name.docx") leave behind. */
+const isLeftover = (path) => /(^|\/)(~\$|\._)/.test(path);
+const readBytes = async (file) => new Uint8Array(await file.arrayBuffer());
+
+/** The files chosen by the user, with the ones inside a .zip listed one by one. */
+async function listFiles(files) {
+  const found = [];
+  for (const file of files) {
+    if (/\.zip$/i.test(file.name)) found.push(...(await readZip(await readBytes(file))));
+    else found.push([file.name, await readBytes(file)]);
+  }
+  return found.filter(([path]) => !isLeftover(path));
+}
+
+async function loadLetterheads(files) {
+  try {
+    const letterheads = new Map();
+    const refused = [];
+    for (const [path, data] of await listFiles(files)) {
+      const name = path.split("/").at(-1);
+      try {
+        if (!isDocx(name)) throw new Error("não é um arquivo .docx");
+        if (letterheads.has(name)) throw new Error("há outro arquivo com este nome");
+        await openDocx(data);
+        letterheads.set(name, { name, data });
+      } catch (error) {
+        refused.push(`${name}: ${error.message}.`);
+      }
+    }
+    if (!letterheads.size) {
+      throw new Error(["Nenhum timbre válido foi encontrado.", ...refused].join("\n"));
+    }
+    await db.saveLetterheads([...letterheads.values()]);
+    db.requestPersistence();
+    await readStoredLetterheads();
+    showLetterheadStatus(refused);
+  } catch (error) {
+    showStatus("letterhead-status", `Os timbres não foram carregados.\n${error.message}`, true);
+  }
+}
+
+async function readStoredLetterheads() {
+  state.letterheads = await db.getLetterheads();
+  state.choices = await db.getChoices();
+}
+
+const letterheadNames = () => state.letterheads.map(({ name }) => name);
+
+function showLetterheadStatus(refused = []) {
+  const total = state.letterheads.length;
+  const lines = [
+    total ? `${count(total, "timbre salvo", "timbres salvos")}.` : "Nenhum timbre salvo.",
+  ];
+  if (refused.length) lines.push("Recusados:", ...refused);
+  if (state.data) {
+    const { unmatched } = matchLetterheads(state.data.municipalities, letterheadNames());
+    if (unmatched.length) lines.push("Sem município correspondente:", ...unmatched);
+  }
+  showStatus("letterhead-status", lines.join("\n"), lines.length > 1);
+}
+
+// 4. Review and generation
+
+/** One row per municipality, with its letterhead and everything the table shows. */
+function buildPlan() {
+  if (!state.data) return [];
+  const names = letterheadNames();
+  const { matches } = matchLetterheads(state.data.municipalities, names);
+
+  return state.data.municipalities.map((municipality) => {
+    const found = matches.get(municipality.pk) ?? [];
+    const choice = state.choices[municipality.ibgeCode];
+    const isChosen = choice === "" || names.includes(choice);
+    const mustChoose = !isChosen && found.length > 1;
+    const automatic = found.length === 1 ? found[0] : "";
+    return { municipality, letterhead: isChosen ? choice : automatic, mustChoose };
+  });
+}
+
+function createLetterheadSelect({ municipality, letterhead, mustChoose }) {
+  const select = create(
+    "select",
+    { ariaLabel: `Timbre de ${municipality.name}` },
+    ...(mustChoose ? [new Option("Escolha um timbre", "?")] : []),
+    new Option("Sem timbre", ""),
+    ...letterheadNames().map((name) => new Option(name)),
+  );
+  select.value = mustChoose ? "?" : letterhead;
+  select.addEventListener("change", async () => {
+    state.choices[municipality.ibgeCode] = select.value;
+    await db.saveChoices(state.choices);
+    render();
+  });
+  return select;
+}
+
+function renderPlan() {
+  $("plan").replaceChildren(
+    ...buildPlan().map((row) =>
+      create(
+        "tr",
+        {},
+        create("td", {}, `${row.municipality.name}/${row.municipality.state}`),
+        create("td", {}, createLetterheadSelect(row)),
+      ),
+    ),
+  );
+}
+
 // Page
+
+function render() {
+  renderPlan();
+}
 
 /** Connects a file field and its drop area to the function that reads the files. */
 function connectFileField(id, load) {
   const input = $(id);
   const dropzone = input.closest("label");
   const handle = async (files) => {
-    if (files.length) await load([...files]);
+    if (!files.length) return;
+    await load([...files]);
+    render();
   };
   input.addEventListener("change", async () => {
     await handle(input.files);
@@ -84,16 +214,27 @@ for (const type of ["dragover", "drop"]) {
   window.addEventListener(type, (event) => event.preventDefault());
 }
 
-connectFileField("data-file", loadData);
+connectFileField("data-file", async (files) => {
+  await loadData(files);
+  showLetterheadStatus();
+});
+connectFileField("letterhead-file", loadLetterheads);
 
 $("clear").addEventListener("click", async () => {
-  if (!confirm("Apagar os dados que o MyMuniDocs salvou neste navegador?")) return;
+  if (!confirm("Apagar os dados, os timbres e as escolhas salvos neste navegador?")) return;
   await db.clearAll();
-  await showStoredData();
+  await start();
 });
 
-try {
+async function start() {
   await showStoredData();
+  await readStoredLetterheads();
+  showLetterheadStatus();
+  render();
+}
+
+try {
+  await start();
 } catch (error) {
   showStatus("data-status", `O navegador não permitiu salvar dados: ${error.message}`, true);
 }

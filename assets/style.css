@@ -123,3 +123,20 @@ button {
 .danger {
   color: var(--danger);
 }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+select {
+  max-width: 100%;
+}

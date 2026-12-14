@@ -31,6 +31,10 @@ Under development.
    The only fixed requirement is the `municipality` model with `name`, `state` and `ibge_code`.
    Every other model and field is read from the file itself. A file with problems is refused, and
    the data already stored is kept.
+2. **Letterheads (optional).** Choose a `.zip` with one `.docx` per municipality, or several
+   `.docx` files. Each file needs the header and the footer of the municipality, and its name must
+   have the name or the IBGE code of the municipality, such as `Timbre - Campinas.docx` or
+   `3509502.docx`. The letterhead of each municipality can also be chosen by hand, including none.
 
 ## Personal data
 

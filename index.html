@@ -34,7 +34,34 @@
           </label>
           <p class="status" id="data-status" role="status"></p>
         </section>
+
+        <section>
+          <h2>2. Timbres (opcional)</h2>
+          <p class="muted">
+            Um .zip com um .docx por município, ou vários .docx. O nome de cada arquivo precisa ter
+            o nome ou o código IBGE do município. Ficam salvos neste navegador.
+          </p>
+          <label class="dropzone">
+            <strong>Escolher .zip ou .docx</strong>
+            <span>ou arrastar para cá</span>
+            <input type="file" id="letterhead-file" accept=".zip,.docx" multiple>
+          </label>
+          <p class="status" id="letterhead-status" role="status"></p>
+        </section>
       </div>
+
+      <section>
+        <h2>4. Conferir e gerar</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Município</th>
+              <th>Timbre</th>
+            </tr>
+          </thead>
+          <tbody id="plan"></tbody>
+        </table>
+      </section>
     </main>
     <script type="module" src="assets/app.js"></script>
   </body>

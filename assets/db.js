@@ -48,6 +48,12 @@ export const getData = () => read("dados");
 export const saveData = (text, fileName) =>
   write((store) => store.put({ text, fileName, importedAt: new Date() }, "dados"));
 
+export const getLetterheads = async () => (await read("timbres")) ?? [];
+export const saveLetterheads = (letterheads) => write((store) => store.put(letterheads, "timbres"));
+
+export const getChoices = async () => (await read("escolhas")) ?? {};
+export const saveChoices = (choices) => write((store) => store.put(choices, "escolhas"));
+
 export const clearAll = () => write((store) => store.clear());
 
 /**
