@@ -8,6 +8,16 @@ const ROOT_FIELDS = ["name", "state", "ibge_code"];
 const IGNORED_APPS = ["auth", "admin", "sessions", "contenttypes"];
 const MAX_PROBLEMS_SHOWN = 10;
 
+/** Lowercase text without accents, with every other character turned into a single space. */
+export function simplify(text) {
+  return String(text ?? "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
 export class DataError extends Error {
   constructor(problems) {
     const hidden = problems.length - MAX_PROBLEMS_SHOWN;
@@ -111,4 +121,40 @@ export function readData(text) {
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR") || a.state.localeCompare(b.state));
   return { models, municipalities, recordCount: list.length, text: JSON.stringify(list) };
+}
+
+// Letterheads
+
+/** Municipalities a letterhead file name may refer to. */
+function findMunicipalities(municipalities, fileName) {
+  const codes = fileName.match(/(?<!\d)\d{7}(?!\d)/g) ?? [];
+  const byCode = municipalities.filter(({ ibgeCode }) => codes.includes(ibgeCode));
+  if (byCode.length) return byCode;
+
+  const text = ` ${simplify(fileName.replace(/\.docx$/i, ""))} `;
+  const byName = municipalities.filter(({ name }) => text.includes(` ${simplify(name)} `));
+  // "Santa Rita do Sapucaí" also contains "Santa Rita": the longest name wins.
+  const longest = Math.max(...byName.map(({ name }) => simplify(name).length));
+  const best = byName.filter(({ name }) => simplify(name).length === longest);
+  if (best.length < 2) return best;
+  // Same name in different states: the state in the file name decides.
+  return best.filter(({ state }) => text.includes(` ${state.toLowerCase()} `));
+}
+
+/**
+ * Matches each letterhead file to a municipality using only the file name.
+ * Returns { matches: Map(municipality pk -> file names), unmatched: file names }.
+ */
+export function matchLetterheads(municipalities, fileNames) {
+  const matches = new Map();
+  const unmatched = [];
+  for (const fileName of fileNames) {
+    const found = findMunicipalities(municipalities, fileName.split("/").at(-1));
+    if (found.length === 1) {
+      matches.set(found[0].pk, [...(matches.get(found[0].pk) ?? []), fileName]);
+    } else {
+      unmatched.push(fileName);
+    }
+  }
+  return { matches, unmatched };
 }
