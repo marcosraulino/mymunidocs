@@ -3,5 +3,14 @@
   "version": "0.1.0",
   "description": "One document, every client municipality",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "lint": "biome lint --error-on-warnings",
+    "format": "biome format --write",
+    "format:check": "biome format",
+    "serve": "node scripts/serve.js"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11"
+  }
 }
