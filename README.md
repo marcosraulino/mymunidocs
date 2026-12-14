@@ -14,9 +14,30 @@ Under development.
 ## Tech stack
 
 - HTML, CSS and JavaScript modules, without frameworks, libraries or a build step
+- IndexedDB to keep the data in the browser
 - [Node.js](https://nodejs.org/) (managed by [fnm](https://github.com/Schniz/fnm)), only for
   development
 - [Biome](https://biomejs.dev/) for linting and formatting
+- [Playwright](https://playwright.dev/) for the tests
+
+## How to use
+
+1. **Municipality data.** Export the data from MyMuniBase and choose the file in step 1:
+
+   ```bash
+   uv run python manage.py dumpdata municipalities -o dados.json
+   ```
+
+   The only fixed requirement is the `municipality` model with `name`, `state` and `ibge_code`.
+   Every other model and field is read from the file itself. A file with problems is refused, and
+   the data already stored is kept.
+
+## Personal data
+
+The exported file may have CPF numbers and addresses. Everything stays in your browser, **without
+encryption**: anyone who uses the same browser can read it. Use the **Apagar dados do MyMuniDocs**
+button when you finish on a shared computer. The browser may also delete stored data, so keep the
+original files. Never commit real data: `.gitignore` blocks `.json`, `.zip` and `.docx` files.
 
 ## Getting started
 
@@ -33,6 +54,13 @@ npm run serve
 
 Open <http://localhost:8080>. The page does not work when `index.html` is opened directly from the
 disk, because browsers only load JavaScript modules from a server.
+
+## Running tests
+
+```bash
+npx playwright install chromium --only-shell
+npm test
+```
 
 ## Code quality
 
