@@ -9,7 +9,8 @@ and the letterhead of each one. The data comes from a file exported from
 
 ## Project status
 
-Under development.
+Stable. See the [releases page](https://github.com/marcosraulino/mymunidocs/releases) for the
+changelog. The app is available at <https://marcosraulino.github.io/mymunidocs/>.
 
 ## Tech stack
 
@@ -109,3 +110,10 @@ npm run format:check
 - `develop`: integration branch.
 - `feature/*`: short-lived branches created from `develop` and merged back through pull requests.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
+
+## Versioning
+
+The project follows [Semantic Versioning](https://semver.org/). The current version is defined in
+`package.json`. Each release is published on GitHub Releases with a tag in the plain
+`MAJOR.MINOR.PATCH` format (for example, `1.0.0`) and changelog notes. Changes that break existing
+base documents or the accepted data file require a new major version.
