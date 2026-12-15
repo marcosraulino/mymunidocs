@@ -35,6 +35,35 @@ Under development.
    `.docx` files. Each file needs the header and the footer of the municipality, and its name must
    have the name or the IBGE code of the municipality, such as `Timbre - Campinas.docx` or
    `3509502.docx`. The letterhead of each municipality can also be chosen by hand, including none.
+3. **Base document.** Choose the `.docx` with the final text and the placeholders. Its header,
+   footer and comments are not used; its footnotes and endnotes are.
+4. **Review and generate.** Check the letterhead and the pending items of each municipality, choose
+   the date and the municipalities, and generate the `.zip` with one `.docx` per municipality.
+
+Without a letterhead, the document has no header and no footer.
+
+## Placeholders
+
+A placeholder is the path to a value in the exported data, between double braces. It always starts
+at the municipality of the document, so the same base document works for all of them.
+
+| Placeholder                                                                             | Value                     |
+| --------------------------------------------------------------------------------------- | ------------------------- |
+| `{{municipality.name}}`                                                                 | Name of the municipality  |
+| `{{publicbody[kind=city_hall].cnpj}}`                                                   | CNPJ of the city hall     |
+| `{{publicbody.appointment[end_date=][position.name=Prefeito(a)].public_official.name}}` | Name of the current mayor |
+| `{{data}}`, `{{data_extenso}}`, `{{data_ano}}`                                          | Date chosen on the page   |
+
+- Each part, separated by a dot, is a field, a link to another record or the name of a model that
+  points to the current record. The help in step 3 lists the models and fields of the loaded file.
+- `[field=value]` filters the records and `[field=]` keeps the ones without a value. Accents, case
+  and punctuation are ignored.
+- Written in uppercase, as in `{{MUNICIPALITY.NAME}}`, the value is also uppercase.
+- CNPJ and CPF are shown with punctuation. The other values are shown as they were registered.
+
+When the data does not have a model or field used by a placeholder, the generation is blocked,
+because every document would be wrong. When only one municipality lacks the value, or has more than
+one, the document is generated, the placeholder stays in the text and the reason is listed.
 
 ## Personal data
 
