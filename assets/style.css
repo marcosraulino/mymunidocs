@@ -5,6 +5,7 @@
   --background: #f6f7f9;
   --accent: #1f5fbf;
   --danger: #a3261b;
+  --warning: #8a5300;
 }
 
 * {
@@ -139,4 +140,42 @@ td {
 
 select {
   max-width: 100%;
+}
+
+summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+code,
+dd {
+  overflow-wrap: anywhere;
+}
+
+dt {
+  font-weight: bold;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+
+.pending {
+  color: var(--warning);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.primary {
+  margin-top: 16px;
+  background: var(--accent);
+  color: white;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
