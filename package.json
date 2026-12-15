@@ -1,7 +1,18 @@
 {
   "name": "mymunidocs",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "One document, every client municipality",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "lint": "biome lint --error-on-warnings",
+    "format": "biome format --write",
+    "format:check": "biome format",
+    "serve": "node scripts/serve.js",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@playwright/test": "^1.66.0"
+  }
 }
