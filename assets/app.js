@@ -4,8 +4,8 @@
  */
 
 import * as db from "./db.js";
-import { openDocx } from "./docx.js";
-import { matchLetterheads, readData } from "./placeholders.js";
+import { findPlaceholders, openDocx } from "./docx.js";
+import { checkPlaceholder, describeModels, matchLetterheads, readData } from "./placeholders.js";
 import { readZip } from "./zip.js";
 
 const $ = (id) => document.getElementById(id);
@@ -14,6 +14,7 @@ const state = {
   data: null, // what readData() returned
   letterheads: [], // [{ name, data }]
   choices: {}, // IBGE code -> letterhead chosen by hand ("" means none)
+  base: null, // { name, files, placeholders }
 };
 
 /** Creates an element. Text always enters as text, never as HTML. */
@@ -134,6 +135,48 @@ function showLetterheadStatus(refused = []) {
   showStatus("letterhead-status", lines.join("\n"), lines.length > 1);
 }
 
+// 3. Base document
+
+async function loadBase([file]) {
+  try {
+    const files = await openDocx(await readBytes(file));
+    const name = file.name.replace(/\.docx$/i, "");
+    state.base = { name, files, placeholders: findPlaceholders(files) };
+  } catch (error) {
+    state.base = null;
+    showStatus("base-status", `O documento não foi carregado: ${error.message}.`, true);
+  }
+}
+
+/** Placeholders that no municipality can fill with this JSON. They block the generation. */
+function findProblems() {
+  if (!state.base || !state.data) return [];
+  return state.base.placeholders
+    .map((placeholder) => [placeholder, checkPlaceholder(state.data, placeholder)])
+    .filter(([, problem]) => problem);
+}
+
+function renderBase() {
+  if (state.base) {
+    const { name, placeholders } = state.base;
+    const problems = findProblems().map(([key, problem]) => `{{${key}}}: ${problem}.`);
+    const lines = [`${name}: ${count(placeholders.length, "placeholder", "placeholders")}.`];
+    if (problems.length) lines.push("Corrija para poder gerar:", ...problems);
+    showStatus("base-status", lines.join("\n"), problems.length > 0);
+  }
+  const models = state.data ? describeModels(state.data) : [];
+  $("models").replaceChildren(
+    ...models.flatMap(({ name, fields }) => [
+      create("dt", {}, name),
+      create(
+        "dd",
+        {},
+        fields.map((field) => field.name + (field.target ? ` → ${field.target}` : "")).join(", "),
+      ),
+    ]),
+  );
+}
+
 // 4. Review and generation
 
 /** One row per municipality, with its letterhead and everything the table shows. */
@@ -185,6 +228,7 @@ function renderPlan() {
 // Page
 
 function render() {
+  renderBase();
   renderPlan();
 }
 
@@ -219,6 +263,7 @@ connectFileField("data-file", async (files) => {
   showLetterheadStatus();
 });
 connectFileField("letterhead-file", loadLetterheads);
+connectFileField("base-file", loadBase);
 
 $("clear").addEventListener("click", async () => {
   if (!confirm("Apagar os dados, os timbres e as escolhas salvos neste navegador?")) return;

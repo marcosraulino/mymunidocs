@@ -140,3 +140,17 @@ td {
 select {
   max-width: 100%;
 }
+
+summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+code,
+dd {
+  overflow-wrap: anywhere;
+}
+
+dt {
+  font-weight: bold;
+}
