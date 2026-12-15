@@ -88,15 +88,24 @@
 
       <section>
         <h2>4. Conferir e gerar</h2>
+        <div class="toolbar">
+          <label>Data do documento <input type="date" id="date" required></label>
+          <label>Buscar <input type="search" id="search" placeholder="Município ou UF"></label>
+          <span id="summary" role="status"></span>
+        </div>
         <table>
           <thead>
             <tr>
+              <th><input type="checkbox" id="select-all" aria-label="Marcar todos"></th>
               <th>Município</th>
               <th>Timbre</th>
+              <th>Pendências</th>
             </tr>
           </thead>
           <tbody id="plan"></tbody>
         </table>
+        <button type="button" id="generate" class="primary" disabled>Gerar documentos</button>
+        <p class="status" id="generate-status" role="status"></p>
       </section>
     </main>
     <script type="module" src="assets/app.js"></script>
