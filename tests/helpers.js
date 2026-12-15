@@ -78,13 +78,18 @@ const PART_XML = {
           `<w:style w:type="paragraph" w:styleId="${name}"><w:name w:val="${name}"/></w:style>`,
       )
       .join("")}</w:styles>`,
+  numbering: (text) => `<w:numbering ${W}>
+    <w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="${text}"/></w:lvl></w:abstractNum>
+    <w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>
+  </w:numbering>`,
 };
 
 /**
  * Builds a Word document. Besides the body, each option creates the part with the same name:
  * { body, sectionXml, header, footer, footnotes, comments, styles }.
+ * `numbering` is the text of the list marker and `image` is the content of word/media/image1.png.
  */
-export function createDocx({ body = paragraph(""), sectionXml = "", ...options } = {}) {
+export function createDocx({ body = paragraph(""), sectionXml = "", image, ...options } = {}) {
   const parts = Object.entries(options).map(([type, content]) => [type, PART_XML[type](content)]);
   const references = ["header", "footer"]
     .filter((type) => type in options)
@@ -92,6 +97,7 @@ export function createDocx({ body = paragraph(""), sectionXml = "", ...options }
   const files = {
     "[Content_Types].xml": `<Types xmlns="${PACKAGE}/content-types">
       <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+      <Default Extension="png" ContentType="image/png"/>
       <Override PartName="/word/document.xml" ContentType="${WORD_TYPE}.document.main+xml"/>
       ${parts.map(([type]) => `<Override PartName="/word/${type}.xml" ContentType="${WORD_TYPE}.${type}+xml"/>`).join("")}
     </Types>`,
@@ -103,8 +109,10 @@ export function createDocx({ body = paragraph(""), sectionXml = "", ...options }
     </w:body></w:document>`,
     "word/_rels/document.xml.rels": `<Relationships xmlns="${PACKAGE}/relationships">
       ${parts.map(([type]) => `<Relationship Id="${type}" Type="${REL_TYPE}/${type}" Target="${type}.xml"/>`).join("")}
+      ${image ? `<Relationship Id="image" Type="${REL_TYPE}/image" Target="media/image1.png"/>` : ""}
     </Relationships>`,
     ...Object.fromEntries(parts.map(([type, xml]) => [`word/${type}.xml`, xml])),
+    ...(image ? { "word/media/image1.png": image } : {}),
   };
   return writeZip(Object.entries(files).map(([path, text]) => [path, encoder.encode(text)]));
 }
